@@ -20,6 +20,13 @@ Run **Tinplate**'s offline deterministic, zero-logging edge AI security checks d
 ### Example 1 — Secret Scanner via RapidAPI
 
 ```yaml
+- name: Build scan payload safely
+  id: scan-payload
+  env:
+    COMMIT_MSG: ${{ github.event.head_commit.message }}
+  run: |
+    printf 'payload=%s\n' "$(jq -n -c --arg text "$COMMIT_MSG" '{text: $text, mode: "mask"}')" >> "$GITHUB_OUTPUT"
+
 - name: Tinplate Secret Scan
   uses: tinspace/tinplate-action@v1
   with:
@@ -27,7 +34,7 @@ Run **Tinplate**'s offline deterministic, zero-logging edge AI security checks d
     provider: rapidapi
     rapidapi_host: log-redact-and-secret-scanner-api.p.rapidapi.com
     endpoint: /v1/secret-scanner
-    payload: '{"text":"${{ github.event.head_commit.message }}","mode":"mask"}'
+    payload: ${{ steps.scan-payload.outputs.payload }}
     fail_on_block: "true"
 ```
 

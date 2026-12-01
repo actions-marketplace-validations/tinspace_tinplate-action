@@ -30,7 +30,7 @@ jobs:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
       - name: Upgrade npm for OIDC Trusted Publishing
-        run: npm install -g "npm@^11.5.1"
+        run: npm install -g "npm@11.5.1"
       - name: Verify sdk-v* tag matches SDK versions
         if: startsWith(github.ref, 'refs/tags/sdk-v')
         run: |
@@ -46,7 +46,69 @@ jobs:
       - name: Build & smoke-test @tinplate/sdk
         run: |
           npx -p typescript@7.0.2 tsc -p packages/sdk/tsconfig.json
-          node -e 'import("./packages/sdk/dist/index.js").then((m) => { if (typeof m.TinplateClient !== "function") throw new Error("Missing TinplateClient"); console.log("OK: @tinplate/sdk ESM bundle loaded"); })'
+          node --input-type=module - <<'EOF'
+          import assert from "node:assert/strict";
+          import {
+            TinplateClient,
+            TinplateError,
+            withTinplate,
+            guardStream,
+          } from "./packages/sdk/dist/index.js";
+
+          assert.equal(typeof TinplateClient, "function");
+          assert.equal(typeof TinplateError, "function");
+          assert.equal(typeof withTinplate, "function");
+          assert.equal(typeof guardStream, "function");
+
+          // Valid instantiation (HTTPS default & localhost HTTP)
+          const client = new TinplateClient();
+          assert.ok(client instanceof TinplateClient);
+          const localClient = new TinplateClient({
+            baseUrl: "http://127.0.0.1:8787",
+            apiKey: "tp_test",
+          });
+          assert.ok(localClient instanceof TinplateClient);
+
+          // Reject non-HTTPS baseUrl when credentials are provided without allowInsecure
+          assert.throws(
+            () => new TinplateClient({ baseUrl: "http://example.com", apiKey: "tp_test" }),
+            (err) => err instanceof TinplateError && err.code === "insecure_base_url",
+          );
+          assert.throws(
+            () => new TinplateClient({ baseUrl: "not-a-url" }),
+            (err) => err instanceof TinplateError && err.code === "invalid_base_url",
+          );
+          assert.throws(
+            () => new TinplateClient({ baseUrl: "https://user:pass@api.tinplate.dev" }),
+            (err) => err instanceof TinplateError && err.code === "insecure_base_url",
+          );
+
+          // Fail-closed offline receipt verification checks
+          const malformed = await client.verifyReceiptOffline("not-a-jwt");
+          assert.equal(malformed.valid, false);
+          assert.equal(malformed.reason, "malformed_token");
+
+          const badEnc = await client.verifyReceiptOffline("bad.encoding.sig");
+          assert.equal(badEnc.valid, false);
+          assert.equal(badEnc.reason, "invalid_encoding");
+
+          const b64u = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
+          const unsupportedAlg = `${b64u({ alg: "none", typ: "AAR", kid: "k1" })}.${b64u({ sub: "1" })}.sig`;
+          const unsupportedRes = await client.verifyReceiptOffline(unsupportedAlg);
+          assert.equal(unsupportedRes.valid, false);
+          assert.equal(unsupportedRes.reason, "unsupported_header");
+
+          const missingSecret = `${b64u({ alg: "HS256", typ: "AAR", kid: "k1" })}.${b64u({ sub: "1" })}.sig`;
+          const missingSecretRes = await client.verifyReceiptOffline(missingSecret);
+          assert.equal(missingSecretRes.valid, false);
+          assert.equal(missingSecretRes.reason, "missing_secret");
+
+          const invalidSigRes = await client.verifyReceiptOffline(missingSecret, { secret: "test-secret" });
+          assert.equal(invalidSigRes.valid, false);
+          assert.equal(invalidSigRes.reason, "invalid_signature");
+
+          console.log("OK: @tinplate/sdk standalone behavior checks passed");
+          EOF
       - name: Generate CycloneDX SBOM
         run: |
           npm install --package-lock-only --ignore-scripts --prefix packages/sdk
