@@ -395,7 +395,9 @@ class TinplateClient:
                             request_id=header_req_id,
                         )
 
-                    if not parsed.get("ok", True):
+                    is_jwks = endpoint == "/.well-known/jwks.json"
+                    ok_val = parsed.get("ok")
+                    if (ok_val is False) if is_jwks else (ok_val is not True):
                         raw_err_obj = parsed.get("error")
                         err_obj = raw_err_obj if isinstance(raw_err_obj, dict) else {}
                         raw_meta = parsed.get("meta")

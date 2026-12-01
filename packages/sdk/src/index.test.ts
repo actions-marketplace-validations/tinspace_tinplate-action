@@ -763,4 +763,50 @@ describe("@tinplate/sdk TinplateClient", () => {
       expect(res.output).toBeNull();
     }
   });
+
+  it("TP-LOW-05: verifyReceiptOffline enforces canonical base64url and iterates all matching kid JWKs", async () => {
+    const pair1 = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
+      "sign",
+      "verify",
+    ])) as CryptoKeyPair;
+    const pair2 = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
+      "sign",
+      "verify",
+    ])) as CryptoKeyPair;
+    const pub1 = (await crypto.subtle.exportKey("jwk", pair1.publicKey)) as unknown as Record<string, unknown>;
+    const pub2 = (await crypto.subtle.exportKey("jwk", pair2.publicKey)) as unknown as Record<string, unknown>;
+
+    const b64u = (bytes: Uint8Array) =>
+      Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const enc = new TextEncoder();
+    const h64 = b64u(enc.encode(JSON.stringify({ alg: "EdDSA", typ: "AAR", kid: "shared-kid" })));
+    const p64 = b64u(
+      enc.encode(JSON.stringify({ sub: "test", exp: Math.floor(Date.now() / 1000) + 3600 })),
+    );
+    const sigBytes = new Uint8Array(
+      await crypto.subtle.sign({ name: "Ed25519" }, pair2.privateKey, enc.encode(`${h64}.${p64}`)),
+    );
+    const s64 = b64u(sigBytes);
+    const token = `${h64}.${p64}.${s64}`;
+
+    const client = new TinplateClient({ apiKey: "tok" });
+    // Rejects non-canonical base64url chars (=, +)
+    const padded = await client.verifyReceiptOffline(`${h64}=.${p64}.${s64}`, {
+      jwks: { keys: [{ kty: "OKP", crv: "Ed25519", x: String(pub2.x), alg: "EdDSA", use: "sig", kid: "shared-kid" }] },
+    });
+    expect(padded.valid).toBe(false);
+    expect(padded.reason).toBe("invalid_encoding");
+
+    // Iterates past first matching kid (pub1) and verifies against second matching kid (pub2)
+    const multiKid = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub1.x), alg: "EdDSA", use: "sig", kid: "shared-kid" },
+          { kty: "OKP", crv: "Ed25519", x: String(pub2.x), alg: "EdDSA", use: "sig", kid: "shared-kid" },
+        ],
+      },
+    });
+    expect(multiKid.valid).toBe(true);
+    expect(multiKid.kid).toBe("shared-kid");
+  });
 });

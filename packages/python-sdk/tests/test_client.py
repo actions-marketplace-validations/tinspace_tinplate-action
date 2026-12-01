@@ -293,7 +293,7 @@ class TestTinplateClient(unittest.TestCase):
                 secure.call(bad_ep, {})
             self.assertEqual(ctx.exception.code, "invalid_endpoint")
 
-        # 2xx with ok=False raises TinplateError
+        # 2xx with ok=False or missing ok raises TinplateError
         ok_false = MagicMock()
         ok_false.status = 200
         ok_false.headers = {}
@@ -303,6 +303,16 @@ class TestTinplateClient(unittest.TestCase):
             with self.assertRaises(TinplateError) as ctx:
                 secure.heal_json(raw="{}")
             self.assertEqual(ctx.exception.code, "bad")
+
+        ok_missing = MagicMock()
+        ok_missing.status = 200
+        ok_missing.headers = {}
+        ok_missing.read.return_value = json.dumps({"data": {"valid": True}}).encode("utf-8")
+        ok_missing.__enter__.return_value = ok_missing
+        with patch("urllib.request.urlopen", return_value=ok_missing):
+            with self.assertRaises(TinplateError) as ctx:
+                secure.heal_json(raw="{}")
+            self.assertEqual(ctx.exception.code, "api_error")
 
         # Non-dict JSON error payload does not raise AttributeError
         non_dict_err = urllib.error.HTTPError(
@@ -333,6 +343,17 @@ class TestTinplateClient(unittest.TestCase):
             with self.assertRaises(TinplateError) as ctx:
                 secure.get_jwks()
             self.assertEqual(ctx.exception.code, "invalid_jwks")
+
+        # get_jwks still rejects explicit ok=False payloads
+        err_jwks = MagicMock()
+        err_jwks.status = 200
+        err_jwks.headers = {}
+        err_jwks.read.return_value = json.dumps({"ok": False, "error": {"code": "jwks_unavailable", "message": "down"}}).encode("utf-8")
+        err_jwks.__enter__.return_value = err_jwks
+        with patch("urllib.request.urlopen", return_value=err_jwks):
+            with self.assertRaises(TinplateError) as ctx:
+                secure.get_jwks()
+            self.assertEqual(ctx.exception.code, "jwks_unavailable")
 
     def test_v116_per_call_receipts_and_sanitize_turn(self) -> None:
         client = TinplateClient(api_key="tok_secret")

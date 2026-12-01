@@ -470,7 +470,11 @@ export class TinplateClient {
       return { valid: false, reason: "malformed_token" };
     }
     const [h64, p64, s64] = parts as [string, string, string];
+    const b64UrlRe = /^[A-Za-z0-9_-]+$/;
     const fromB64Url = (s: string): Uint8Array => {
+      if (!b64UrlRe.test(s)) {
+        throw new Error("invalid_base64url");
+      }
       const padded = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
       const bin = atob(padded);
       const out = new Uint8Array(bin.length);
@@ -548,56 +552,69 @@ export class TinplateClient {
       }
     } else {
       const keys = Array.isArray(options?.jwks?.keys) ? options.jwks.keys : undefined;
-      const jwk =
+      const matchingKeys =
         !reserved.has(kid) && keys
-          ? keys.find((k) => Boolean(k) && k.kid === kid && k.alg === alg)
-          : undefined;
-      if (!jwk) {
+          ? keys.filter((k) => Boolean(k) && k.kid === kid && k.alg === alg)
+          : [];
+      if (matchingKeys.length === 0) {
         return { valid: false, alg, kid, reason: "unknown_kid" };
       }
-      const hasValidShape =
-        typeof jwk.kty === "string" &&
-        typeof jwk.crv === "string" &&
-        typeof jwk.x === "string" &&
-        jwk.x.length > 0 &&
-        (alg === "EdDSA"
-          ? jwk.kty === "OKP" && jwk.crv === "Ed25519"
-          : jwk.kty === "EC" &&
-            jwk.crv === "P-256" &&
-            typeof jwk.y === "string" &&
-            jwk.y.length > 0);
-      if (!hasValidShape) {
-        return { valid: false, alg, kid, reason: "invalid_jwk" };
-      }
 
-      const pubJwk: JsonWebKey = {
-        kty: jwk.kty,
-        crv: jwk.crv,
-        x: jwk.x,
-        ...(typeof jwk.y === "string" ? { y: jwk.y } : {}),
-      };
-      let key: CryptoKey;
-      try {
-        key =
-          alg === "EdDSA"
-            ? await crypto.subtle.importKey("jwk", pubJwk, { name: "Ed25519" }, false, ["verify"])
-            : await crypto.subtle.importKey(
-                "jwk",
-                pubJwk,
-                { name: "ECDSA", namedCurve: "P-256" },
-                false,
-                ["verify"],
-              );
-      } catch {
-        return { valid: false, alg, kid, reason: "invalid_jwk" };
+      let anyValidShape = false;
+      let lastErrorReason: "invalid_jwk" | "verification_error" = "invalid_jwk";
+      for (const jwk of matchingKeys) {
+        const hasValidShape =
+          typeof jwk.kty === "string" &&
+          typeof jwk.crv === "string" &&
+          typeof jwk.x === "string" &&
+          jwk.x.length > 0 &&
+          (alg === "EdDSA"
+            ? jwk.kty === "OKP" && jwk.crv === "Ed25519"
+            : jwk.kty === "EC" &&
+              jwk.crv === "P-256" &&
+              typeof jwk.y === "string" &&
+              jwk.y.length > 0);
+        if (!hasValidShape) {
+          continue;
+        }
+        anyValidShape = true;
+
+        const pubJwk: JsonWebKey = {
+          kty: jwk.kty,
+          crv: jwk.crv,
+          x: jwk.x,
+          ...(typeof jwk.y === "string" ? { y: jwk.y } : {}),
+        };
+        let key: CryptoKey;
+        try {
+          key =
+            alg === "EdDSA"
+              ? await crypto.subtle.importKey("jwk", pubJwk, { name: "Ed25519" }, false, ["verify"])
+              : await crypto.subtle.importKey(
+                  "jwk",
+                  pubJwk,
+                  { name: "ECDSA", namedCurve: "P-256" },
+                  false,
+                  ["verify"],
+                );
+        } catch {
+          lastErrorReason = "invalid_jwk";
+          continue;
+        }
+        try {
+          verified =
+            alg === "EdDSA"
+              ? await crypto.subtle.verify({ name: "Ed25519" }, key, sigBuf, dataBuf)
+              : await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, sigBuf, dataBuf);
+          if (verified) {
+            break;
+          }
+        } catch {
+          lastErrorReason = "verification_error";
+        }
       }
-      try {
-        verified =
-          alg === "EdDSA"
-            ? await crypto.subtle.verify({ name: "Ed25519" }, key, sigBuf, dataBuf)
-            : await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, sigBuf, dataBuf);
-      } catch {
-        return { valid: false, alg, kid, reason: "verification_error" };
+      if (!verified && !anyValidShape) {
+        return { valid: false, alg, kid, reason: lastErrorReason };
       }
     }
 
