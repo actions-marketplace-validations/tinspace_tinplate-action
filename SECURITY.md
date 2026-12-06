@@ -1,6 +1,6 @@
 # Security Policy
 
-Tinplate builds offline deterministic AI agent security and guardrail micro-APIs. We welcome coordinated vulnerability reports from security researchers and users.
+Tinplate builds deterministic AI agent security and guardrail micro-APIs (no outbound LLM calls by default). We welcome coordinated vulnerability reports from security researchers and users.
 
 ## Supported Versions
 

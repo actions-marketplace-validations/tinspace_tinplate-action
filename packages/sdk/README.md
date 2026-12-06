@@ -1,6 +1,6 @@
 # @tinplate/sdk
 
-Zero-dependency TypeScript & JavaScript SDK for the **Tinplate** 26-API Offline AI Agent Security & Guardrails Edge Gateway (`https://api.tinplate.dev`).
+Zero-dependency TypeScript & JavaScript SDK for the **Tinplate** 26-API Deterministic AI Agent Security & Guardrails Edge Gateway (`https://api.tinplate.dev`).
 
 Works in Node.js 18+, Cloudflare Workers, Deno, Bun, and Next.js Edge Runtime using standard `fetch`.
 
@@ -91,7 +91,7 @@ const preset = await tinplate.preset("llm-ingest-safe", {
 - Public GitHub Repository & Issues: https://github.com/tinspace/tinplate-action
 - npm Package: https://www.npmjs.com/package/@tinplate/sdk
 - Python SDK (PyPI): https://pypi.org/project/tinplate/
-- Hosted MCP Server: https://api.tinplate.dev/mcp (7 free tools keyless at 8 KB / 20 req/min, plus 17 x402 USDC pay-per-call tools; all 30 tools with a Polar subscription)
+- Hosted MCP Server: https://api.tinplate.dev/mcp (18 keyless MCP tools (7 free + 17 x402 USDC, 6 dual-mode; 30 total with API key); free tier 8 KB / 20 req/min)
 - Full API Catalog (26 APIs / 30 endpoints): https://tinplate.dev/#apis
 - Public Receipt Key Discovery (JWKS): https://api.tinplate.dev/.well-known/jwks.json
 - Interactive Live Sandbox: https://tinplate.dev/tools
