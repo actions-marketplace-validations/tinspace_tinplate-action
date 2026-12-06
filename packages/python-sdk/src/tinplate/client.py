@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-_SDK_VERSION = "2.0.0"
+_SDK_VERSION = "2.0.1"
 
 _STDLIB_URLOPEN = urllib.request.urlopen
 _SCHEME_PREFIX_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")

@@ -6,9 +6,9 @@ Tinplate builds deterministic AI agent security and guardrail micro-APIs (no out
 
 | Component | Version | Security Fixes |
 | --- | --- | --- |
-| Edge Gateway, Web Portal & SSRF Fetcher Workers | `2.0.0` | Active |
-| TypeScript SDK (`@tinplate/sdk`) | `2.0.0` | Active |
-| Python SDK (`tinplate`) | `2.0.0` | Active |
+| Edge Gateway, Web Portal & SSRF Fetcher Workers | `2.0.1` | Active |
+| TypeScript SDK (`@tinplate/sdk`) | `2.0.1` | Active |
+| Python SDK (`tinplate`) | `2.0.1` | Active |
 
 ## Reporting a Vulnerability
 
