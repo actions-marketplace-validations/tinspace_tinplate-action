@@ -10,7 +10,7 @@ const mockEnv: GatewayBindings = {
   RECEIPT_SIGNING_SECRET: "sdk-test-receipt-secret-2026",
 };
 
-describe("@tinplate/sdk TinplateClient", () => {
+describe("@tinspace/tinplate-sdk TinplateClient", () => {
   const app = createGatewayApp();
   const customFetch: typeof globalThis.fetch = async (input, init) =>
     app.request(input.toString(), init, mockEnv);
