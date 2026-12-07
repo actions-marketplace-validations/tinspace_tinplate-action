@@ -83,11 +83,11 @@ preset = client.preset("llm-ingest-safe", {
 
 ## Documentation, Support & Links
 
-- Support Email: support@tinplate.dev (https://tinplate.dev/support)
-- Security & PGP Disclosure: security@tinplate.dev (https://tinplate.dev/security)
+- Support Email: support@tinspace.dev (https://tinplate.dev/support)
+- Security & PGP Disclosure: security@tinspace.dev (https://tinplate.dev/security)
 - Public GitHub Repository & Issues: https://github.com/tinspace/tinplate-action
 - PyPI Package: https://pypi.org/project/tinplate/
-- TypeScript / JS SDK (npm): https://www.npmjs.com/package/@tinplate/sdk
+- TypeScript / JS SDK (npm): https://www.npmjs.com/package/@tinspace/tinplate-sdk
 - Hosted MCP Server: https://api.tinplate.dev/mcp (18 keyless MCP tools (7 free + 17 x402 USDC, 6 dual-mode; 30 total with API key); free tier 8 KB / 20 req/min)
 - Full API Catalog (26 APIs / 30 endpoints): https://tinplate.dev/#apis
 - Public Receipt Key Discovery (JWKS): https://api.tinplate.dev/.well-known/jwks.json

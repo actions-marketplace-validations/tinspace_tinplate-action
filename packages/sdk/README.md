@@ -1,4 +1,4 @@
-# @tinplate/sdk
+# @tinspace/tinplate-sdk
 
 Zero-dependency TypeScript & JavaScript SDK for the **Tinplate** 26-API Deterministic AI Agent Security & Guardrails Edge Gateway (`https://api.tinplate.dev`).
 
@@ -7,7 +7,7 @@ Works in Node.js 18+, Cloudflare Workers, Deno, Bun, and Next.js Edge Runtime us
 ## Installation
 
 ```bash
-npm install @tinplate/sdk
+npm install @tinspace/tinplate-sdk
 ```
 
 ## Quick Start
@@ -15,7 +15,7 @@ npm install @tinplate/sdk
 ### Via RapidAPI
 
 ```ts
-import { TinplateClient } from "@tinplate/sdk";
+import { TinplateClient } from "@tinspace/tinplate-sdk";
 
 const tinplate = new TinplateClient({
   baseUrl: "https://prompt-injection-detection-api.p.rapidapi.com",
@@ -86,10 +86,10 @@ const preset = await tinplate.preset("llm-ingest-safe", {
 
 ## Documentation, Support & Links
 
-- Support Email: support@tinplate.dev (https://tinplate.dev/support)
-- Security & PGP Disclosure: security@tinplate.dev (https://tinplate.dev/security)
+- Support Email: support@tinspace.dev (https://tinplate.dev/support)
+- Security & PGP Disclosure: security@tinspace.dev (https://tinplate.dev/security)
 - Public GitHub Repository & Issues: https://github.com/tinspace/tinplate-action
-- npm Package: https://www.npmjs.com/package/@tinplate/sdk
+- npm Package: https://www.npmjs.com/package/@tinspace/tinplate-sdk
 - Python SDK (PyPI): https://pypi.org/project/tinplate/
 - Hosted MCP Server: https://api.tinplate.dev/mcp (18 keyless MCP tools (7 free + 17 x402 USDC, 6 dual-mode; 30 total with API key); free tier 8 KB / 20 req/min)
 - Full API Catalog (26 APIs / 30 endpoints): https://tinplate.dev/#apis
