@@ -568,6 +568,8 @@ export class TinplateClient {
           typeof jwk.crv === "string" &&
           typeof jwk.x === "string" &&
           jwk.x.length > 0 &&
+          (jwk.use === undefined || jwk.use === "sig") &&
+          (!Array.isArray(jwk.key_ops) || jwk.key_ops.includes("verify")) &&
           (alg === "EdDSA"
             ? jwk.kty === "OKP" && jwk.crv === "Ed25519"
             : jwk.kty === "EC" &&
