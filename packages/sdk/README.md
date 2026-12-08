@@ -86,8 +86,8 @@ const preset = await tinplate.preset("llm-ingest-safe", {
 
 ## Documentation, Support & Links
 
-- Support Email: support@tinspace.dev (https://tinplate.dev/support)
-- Security & PGP Disclosure: security@tinspace.dev (https://tinplate.dev/security)
+- Support Email: support@tinplate.dev (https://tinplate.dev/support)
+- Security & PGP Disclosure: security@tinplate.dev (https://tinplate.dev/security)
 - Public GitHub Repository & Issues: https://github.com/tinspace/tinplate-action
 - npm Package: https://www.npmjs.com/package/@tinspace/tinplate-sdk
 - Python SDK (PyPI): https://pypi.org/project/tinplate/

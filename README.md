@@ -5,8 +5,8 @@ Run **Tinplate**'s offline deterministic, zero-logging edge AI security checks d
 > **Official Public Repository & Issue Tracker:** This repository hosts `tinplate-action` and serves as the public GitHub repository and issue tracker for **[`@tinspace/tinplate-sdk`](https://www.npmjs.com/package/@tinspace/tinplate-sdk)** (TypeScript/JS), **[`tinplate`](https://pypi.org/project/tinplate/)** (Python), and the **[Hosted MCP Server](https://tinplate.dev/sdk#config-generator)** (`https://api.tinplate.dev/mcp`). Tinplate's Cloudflare Workers runtime monorepo (`tinspace/tinplate`) is maintained privately.
 >
 > - **Service Policy:** Tinplate APIs, MCP endpoints, and SDKs are **provided as-is, best-effort, no SLA unless agreed in a written Business/Enterprise contract** ([`tinplate.dev/pricing#enterprise`](https://tinplate.dev/pricing#enterprise)).
-> - **Support & Enterprise:** [`support@tinspace.dev`](mailto:support@tinspace.dev) ([tinplate.dev/support](https://tinplate.dev/support))
-> - **Private Security & PGP Disclosure:** Never file vulnerabilities as public GitHub issues — email [`security@tinspace.dev`](mailto:security@tinspace.dev) using our [PGP Public Key](https://tinplate.dev/.well-known/pgp-key.asc) ([Trust Center](https://tinplate.dev/security) · [`security.txt`](https://tinplate.dev/.well-known/security.txt)).
+> - **Support & Enterprise:** [`support@tinplate.dev`](mailto:support@tinplate.dev) ([tinplate.dev/support](https://tinplate.dev/support))
+> - **Private Security & PGP Disclosure:** Never file vulnerabilities as public GitHub issues — email [`security@tinplate.dev`](mailto:security@tinplate.dev) using our [PGP Public Key](https://tinplate.dev/.well-known/pgp-key.asc) ([Trust Center](https://tinplate.dev/security) · [`security.txt`](https://tinplate.dev/.well-known/security.txt)).
 
 ## Use Cases
 - **Secret Scanning (`/v1/secret-scanner`)**: Catch leaked API keys, tokens, PEM keys, and high-entropy credentials in PR diffs.
@@ -81,5 +81,5 @@ Run **Tinplate**'s offline deterministic, zero-logging edge AI security checks d
 - Direct All-Access & Business/Enterprise Plans: https://tinplate.dev/pricing
 - Security & Trust Center (OWASP Top 10, Ed25519 JWKS, PGP): https://tinplate.dev/security
 - Standard DPA & Sub-Processors: https://tinplate.dev/dpa
-- Support & Bug Tracker: [`support@tinspace.dev`](mailto:support@tinspace.dev) · [Issues](https://github.com/tinspace/tinplate-action/issues)
+- Support & Bug Tracker: [`support@tinplate.dev`](mailto:support@tinplate.dev) · [Issues](https://github.com/tinspace/tinplate-action/issues)
 - Sibling Suite: TinLab (https://tinlab.dev) · TinTrace (https://tintrace.dev)
