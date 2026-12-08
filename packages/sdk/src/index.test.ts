@@ -809,4 +809,77 @@ describe("@tinspace/tinplate-sdk TinplateClient", () => {
     expect(multiKid.valid).toBe(true);
     expect(multiKid.kid).toBe("shared-kid");
   });
+
+  it("verifyReceiptOffline enforces JWK use and key_ops checks", async () => {
+    const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
+      "sign",
+      "verify",
+    ])) as CryptoKeyPair;
+    const pub = (await crypto.subtle.exportKey("jwk", pair.publicKey)) as unknown as Record<string, unknown>;
+
+    const b64u = (bytes: Uint8Array) =>
+      Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const enc = new TextEncoder();
+    const h64 = b64u(enc.encode(JSON.stringify({ alg: "EdDSA", typ: "AAR", kid: "k-ops" })));
+    const p64 = b64u(
+      enc.encode(JSON.stringify({ sub: "test", exp: Math.floor(Date.now() / 1000) + 3600 })),
+    );
+    const sigBytes = new Uint8Array(
+      await crypto.subtle.sign({ name: "Ed25519" }, pair.privateKey, enc.encode(`${h64}.${p64}`)),
+    );
+    const token = `${h64}.${p64}.${b64u(sigBytes)}`;
+    const client = new TinplateClient({ apiKey: "tok" });
+
+    // Rejects JWK with use !== "sig"
+    const encUseRes = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub.x), alg: "EdDSA", use: "enc" as "sig", kid: "k-ops" },
+        ],
+      },
+    });
+    expect(encUseRes.valid).toBe(false);
+    expect(encUseRes.reason).toBe("invalid_jwk");
+
+    // Rejects JWK with key_ops missing "verify" (both empty and non-verify ops)
+    const emptyOpsRes = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub.x), alg: "EdDSA", use: "sig", key_ops: [], kid: "k-ops" },
+        ],
+      },
+    });
+    expect(emptyOpsRes.valid).toBe(false);
+    expect(emptyOpsRes.reason).toBe("invalid_jwk");
+
+    const signOpsRes = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub.x), alg: "EdDSA", use: "sig", key_ops: ["sign"], kid: "k-ops" },
+        ],
+      },
+    });
+    expect(signOpsRes.valid).toBe(false);
+    expect(signOpsRes.reason).toBe("invalid_jwk");
+
+    // Accepts JWK when use is omitted (undefined) and key_ops is omitted
+    const omittedUseRes = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub.x), alg: "EdDSA", kid: "k-ops" } as never,
+        ],
+      },
+    });
+    expect(omittedUseRes.valid).toBe(true);
+
+    // Accepts JWK when use === "sig" and key_ops includes "verify"
+    const validOpsRes = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub.x), alg: "EdDSA", use: "sig", key_ops: ["verify"], kid: "k-ops" },
+        ],
+      },
+    });
+    expect(validOpsRes.valid).toBe(true);
+  });
 });
