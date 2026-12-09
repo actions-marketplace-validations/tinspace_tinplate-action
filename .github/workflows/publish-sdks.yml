@@ -160,9 +160,19 @@ jobs:
           name: sdk-sbom-cyclonedx
           path: sbom.cdx.json
           retention-days: 90
-      - name: Publish to npm with Sigstore Provenance (OIDC)
+      - name: Publish to npm with Sigstore Provenance (OIDC or bootstrap NPM_TOKEN)
         working-directory: packages/sdk
-        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            unset NODE_AUTH_TOKEN
+            echo "NPM_TOKEN unset; publishing via GitHub Actions OIDC Trusted Publishing."
+          else
+            echo "NPM_TOKEN set; publishing via short-lived granular bootstrap token."
+          fi
+          npm publish --provenance --access public
 
   publish-pypi:
     name: Publish tinplate to PyPI (OIDC)
