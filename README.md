@@ -3,6 +3,8 @@
 # Tinplate AI Safety, Secret & MCP Security Gate
 
 [![Tinplate MCP server on Glama](https://glama.ai/mcp/connectors/dev.tinplate/edge-apis/badges/score.svg)](https://glama.ai/mcp/connectors/dev.tinplate/edge-apis)
+[![GitHub Marketplace](https://img.shields.io/badge/GitHub_Marketplace-Tinplate_Action-2ea44f?logo=github)](https://github.com/marketplace/actions/tinplate-ai-safety-secret-mcp-security-gate)
+[![Cursor / Grok-Build Plugin](https://img.shields.io/badge/Plugin_Directory-Tinplate_MCP-111827)](https://grok-build.directory/plugins/tinplate-ai-agent-security-guardrails)
 [![npm @tinspace/tinplate-sdk](https://img.shields.io/npm/v/%40tinspace%2Ftinplate-sdk?label=npm%20%40tinspace%2Ftinplate-sdk&color=4ade80)](https://www.npmjs.com/package/@tinspace/tinplate-sdk)
 [![PyPI tinplate](https://img.shields.io/pypi/v/tinplate?label=PyPI%20tinplate&color=22d3ee)](https://pypi.org/project/tinplate/)
 [![TinLab 100/100 Agent Ready](https://img.shields.io/badge/TinLab_Readiness-100%2F100_Agent_Ready-22c55e)](https://tinlab.dev/ratings)
