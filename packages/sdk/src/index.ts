@@ -54,8 +54,6 @@ export interface TinplateClientOptions {
   rapidApiKey?: string;
   /** RapidAPI X-RapidAPI-Host header */
   rapidApiHost?: string;
-  /** Zyla API Hub Bearer Key (set `baseUrl` to your Zyla endpoint host URL) */
-  zylaApiKey?: string;
   /** Request cryptographic signed audit receipts (Ed25519/ES256 via JWKS or HMAC-SHA256) on every call */
   requestReceipts?: boolean;
   /** Ephemeral per-call signing secret sent via X-Tinplate-Signing-Secret (not stored by Tinplate) */
@@ -201,7 +199,7 @@ export class TinplateClient {
     this.baseOrigin = parsedBase.origin;
 
     const hasAuth = Boolean(
-      options.apiKey || options.zylaApiKey || options.rapidApiKey || options.signingSecret,
+      options.apiKey || options.rapidApiKey || options.signingSecret,
     );
     if (hasAuth && !this.isSecureOrLocalBase && !this.allowInsecure) {
       throw new TinplateError(
@@ -221,8 +219,6 @@ export class TinplateClient {
 
     if (options.apiKey) {
       this.headers["Authorization"] = `Bearer ${options.apiKey}`;
-    } else if (options.zylaApiKey) {
-      this.headers["Authorization"] = `Bearer ${options.zylaApiKey}`;
     }
     if (options.rapidApiKey) {
       this.headers["X-RapidAPI-Key"] = options.rapidApiKey;

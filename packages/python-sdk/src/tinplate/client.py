@@ -211,10 +211,7 @@ def _validate_input_guardrail_pipeline(
 
 
 class TinplateClient:
-    """Zero-dependency client for Tinplate /v1/* endpoints, /v1/pipeline, and /v1/presets.
-
-    Pass `zyla_api_key` together with `base_url` pointing at your subscribed Zyla endpoint host URL.
-    """
+    """Zero-dependency client for Tinplate /v1/* endpoints, /v1/pipeline, and /v1/presets."""
 
     def __init__(
         self,
@@ -224,7 +221,6 @@ class TinplateClient:
         api_key: Optional[str] = None,
         rapidapi_key: Optional[str] = None,
         rapidapi_host: Optional[str] = None,
-        zyla_api_key: Optional[str] = None,
         request_receipts: bool = False,
         signing_secret: Optional[str] = None,
         timeout: float = 8.0,
@@ -252,7 +248,7 @@ class TinplateClient:
         self._base_scheme = parsed.scheme
         self._base_netloc = parsed.netloc
 
-        has_auth = bool(api_key or zyla_api_key or rapidapi_key or signing_secret)
+        has_auth = bool(api_key or rapidapi_key or signing_secret)
         if has_auth and not self._is_secure_or_local_base and not allow_insecure:
             raise TinplateError(
                 0,
@@ -270,8 +266,6 @@ class TinplateClient:
 
         if api_key:
             self.headers["Authorization"] = f"Bearer {api_key}"
-        elif zyla_api_key:
-            self.headers["Authorization"] = f"Bearer {zyla_api_key}"
 
         if rapidapi_key:
             self.headers["X-RapidAPI-Key"] = rapidapi_key
