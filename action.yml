@@ -6,12 +6,12 @@ branding:
   color: "blue"
 inputs:
   api_key:
-    description: "RapidAPI Key or Direct Bearer Key"
+    description: "Direct Bearer Key (tp_...) or RapidAPI Key"
     required: true
   provider:
-    description: "Authentication provider: rapidapi | bearer (default: rapidapi)"
+    description: "Authentication provider: bearer | rapidapi (default: bearer; auto-selects rapidapi when rapidapi_host is set)"
     required: false
-    default: "rapidapi"
+    default: "bearer"
   rapidapi_host:
     description: "RapidAPI host (e.g. log-redact-and-secret-scanner-api.p.rapidapi.com) when provider is rapidapi"
     required: false
@@ -66,8 +66,12 @@ runs:
           exit 1
         fi
         echo "::add-mask::${TINPLATE_KEY}"
+        EFFECTIVE_PROVIDER="${TINPLATE_PROVIDER:-bearer}"
+        if [ -n "$TINPLATE_RAPID_HOST" ] && [ "$EFFECTIVE_PROVIDER" = "bearer" ]; then
+          EFFECTIVE_PROVIDER="rapidapi"
+        fi
         BASE="${TINPLATE_BASE_URL%/}"
-        if [ "$TINPLATE_PROVIDER" = "rapidapi" ] && [ -n "$TINPLATE_RAPID_HOST" ] && [ "$BASE" = "https://api.tinplate.dev" ]; then
+        if [ "$EFFECTIVE_PROVIDER" = "rapidapi" ] && [ -n "$TINPLATE_RAPID_HOST" ] && [ "$BASE" = "https://api.tinplate.dev" ]; then
           BASE="https://${TINPLATE_RAPID_HOST}"
         fi
         if [[ "$BASE" == *"@"* ]] || [[ "$BASE" =~ [[:space:]] ]]; then
@@ -96,7 +100,7 @@ runs:
           fi
         fi
         AUTH_HEADERS=()
-        if [ "$TINPLATE_PROVIDER" = "rapidapi" ]; then
+        if [ "$EFFECTIVE_PROVIDER" = "rapidapi" ]; then
           AUTH_HEADERS+=(-H "X-RapidAPI-Key: ${TINPLATE_KEY}")
           if [ -n "$TINPLATE_RAPID_HOST" ]; then
             AUTH_HEADERS+=(-H "X-RapidAPI-Host: ${TINPLATE_RAPID_HOST}")
