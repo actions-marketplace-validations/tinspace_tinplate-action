@@ -50,15 +50,6 @@ if healed.get("receipt") and healed["receipt"].get("token"):
     print(verified["data"]["valid"], len(jwks.get("keys", [])))
 ```
 
-### Via Zyla API Hub
-
-```python
-zyla_client = TinplateClient(
-    base_url="https://zylalabs.com/api/<api-id>/<endpoint-id>/<endpoint-slug>",
-    zyla_api_key=os.environ["ZYLA_API_KEY"],
-)
-```
-
 ### Multi-Step Pipeline (`$steps` piping) & Presets
 
 ```python

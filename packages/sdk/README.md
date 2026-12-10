@@ -53,15 +53,6 @@ if (healed.receipt?.token) {
 }
 ```
 
-### Via Zyla API Hub
-
-```ts
-const zylaClient = new TinplateClient({
-  baseUrl: "https://zylalabs.com/api/<api-id>/<endpoint-id>/<endpoint-slug>",
-  zylaApiKey: process.env.ZYLA_API_KEY!,
-});
-```
-
 ### Multi-Step Pipeline (`$steps` piping) & Presets
 
 ```ts
