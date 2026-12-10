@@ -1,5 +1,11 @@
 # Tinplate AI Safety, Secret & MCP Security Gate
 
+[![Tinplate MCP server on Glama](https://glama.ai/mcp/connectors/dev.tinplate/edge-apis/badges/score.svg)](https://glama.ai/mcp/connectors/dev.tinplate/edge-apis)
+[![npm @tinspace/tinplate-sdk](https://img.shields.io/npm/v/%40tinspace%2Ftinplate-sdk?label=npm%20%40tinspace%2Ftinplate-sdk)](https://www.npmjs.com/package/@tinspace/tinplate-sdk)
+[![PyPI tinplate](https://img.shields.io/pypi/v/tinplate?label=PyPI%20tinplate)](https://pypi.org/project/tinplate/)
+[![TinLab 100/100 Agent Ready](https://img.shields.io/badge/TinLab_Readiness-100%2F100_Agent_Ready-22c55e)](https://tinlab.dev/ratings)
+[![x402 Base Mainnet](https://img.shields.io/badge/x402-Base_Mainnet_17_Routes-0052ff)](https://api.tinplate.dev/.well-known/x402.json)
+
 Run **Tinplate**'s offline deterministic, zero-logging edge AI security checks directly in your GitHub Actions CI/CD pipelines.
 
 > **Official Public Repository & Issue Tracker:** This repository hosts `tinplate-action` and serves as the public GitHub repository and issue tracker for **[`@tinspace/tinplate-sdk`](https://www.npmjs.com/package/@tinspace/tinplate-sdk)** (TypeScript/JS), **[`tinplate`](https://pypi.org/project/tinplate/)** (Python), and the **[Hosted MCP Server](https://tinplate.dev/sdk#config-generator)** (`https://api.tinplate.dev/mcp`). Tinplate's Cloudflare Workers runtime monorepo (`tinspace/tinplate`) is maintained privately.
@@ -66,11 +72,18 @@ Run **Tinplate**'s offline deterministic, zero-logging edge AI security checks d
 | `fail_on` | No | `block` | Failure threshold: `block` (default) or `review` (fails on `review` OR `block`) |
 | `print_response` | No | `false` | Print full JSON response body to workflow logs (default `false` to avoid exposing unredacted tokens/text) |
 
-## SDKs & Hosted MCP Server
+## SDKs, Glama & Hosted MCP Server
 
 - **TypeScript / JavaScript (`npm install @tinspace/tinplate-sdk`)**: Zero-dependency client (`v2.0.1`) for Node 18+, Cloudflare Workers, Deno, Bun, Vercel AI SDK, OpenAI, and Anthropic, including offline Ed25519/ES256 JWKS receipt verification (`verifyReceiptOffline()`).
 - **Python (`pip install tinplate`)**: Zero-dependency stdlib client (`v2.0.1`) with built-in adapters for LangChain, LlamaIndex, CrewAI, and PydanticAI.
 - **Streamable HTTP MCP (`https://api.tinplate.dev/mcp`)**: Exposes 18 keyless MCP tools (7 free + 17 x402 Base Mainnet USDC pay-per-call tools, 6 dual-mode; all 30 tools (26 APIs) with `Authorization: Bearer tp_...`).
+
+### Glama & Official MCP Registry
+
+Tinplate is listed in the **Official MCP Registry** (`dev.tinplate/edge-apis`) and indexed on **[Glama](https://glama.ai/mcp/connectors/dev.tinplate/edge-apis)**, where you can:
+- Browse all 18 keyless tools and check the live health & quality score
+- Test tools interactively in the **[Glama MCP Inspector](https://glama.ai/mcp/inspector)**
+- Review Tinplate's **[100/100 Agent Ready report on TinLab](https://tinlab.dev/ratings)**
 
 ## Links
 - Tin Suite Hub: https://tinspace.dev
