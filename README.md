@@ -1,3 +1,5 @@
+![Tinplate: AI safety, secret and MCP security gate](https://github.com/tinspace/tinplate-action/raw/main/docs/media/tinplate-hero.svg)
+
 # Tinplate AI Safety, Secret & MCP Security Gate
 
 [![Tinplate MCP server on Glama](https://glama.ai/mcp/connectors/dev.tinplate/edge-apis/badges/score.svg)](https://glama.ai/mcp/connectors/dev.tinplate/edge-apis)
@@ -5,8 +7,6 @@
 [![PyPI tinplate](https://img.shields.io/pypi/v/tinplate?label=PyPI%20tinplate&color=22d3ee)](https://pypi.org/project/tinplate/)
 [![TinLab 100/100 Agent Ready](https://img.shields.io/badge/TinLab_Readiness-100%2F100_Agent_Ready-22c55e)](https://tinlab.dev/ratings)
 [![x402 Base Mainnet](https://img.shields.io/badge/x402-Base_Mainnet_17_Routes-0052ff)](https://api.tinplate.dev/.well-known/x402.json)
-
-![Tinplate Edge Guardrails Showcase](https://github.com/tinspace/tinplate-action/raw/main/docs/media/tinplate-glama-banner-1200x630.png)
 
 > **Deterministic edge security guardrails for AI agents — zero LLM round-trips, zero payload logging.**
 > [Website (tinplate.dev)](https://tinplate.dev) · [Browser Linter](https://tinplate.dev/tools/mcp-manifest-linter) · [npm SDK](https://www.npmjs.com/package/@tinspace/tinplate-sdk) · [PyPI SDK](https://pypi.org/project/tinplate/) · [TinLab 100/100 Ratings](https://tinlab.dev/ratings) · [Glama Connector](https://glama.ai/mcp/connectors/dev.tinplate/edge-apis)
