@@ -44,7 +44,7 @@ Run **Tinplate**'s offline deterministic, zero-logging edge AI security checks d
     fail_on_block: "true"
 ```
 
-### Example 2 — Agent Pre-Execution Preset via Direct Polar (`tp_...`) or Zyla Bearer Key
+### Example 2 — Agent Pre-Execution Preset via Direct Polar (`tp_...`) Bearer Key
 
 ```yaml
 - name: Tinplate Agent Security Gate
@@ -61,8 +61,8 @@ Run **Tinplate**'s offline deterministic, zero-logging edge AI security checks d
 
 | Input | Required | Default | Description |
 | --- | --- | --- | --- |
-| `api_key` | Yes | — | RapidAPI Key, Zyla API Key, or Direct Bearer Key |
-| `provider` | No | `rapidapi` | `rapidapi`, `zyla`, or `bearer` |
+| `api_key` | Yes | — | RapidAPI Key or Direct Bearer Key |
+| `provider` | No | `rapidapi` | `rapidapi` or `bearer` |
 | `rapidapi_host` | No | `""` | RapidAPI host (`*.p.rapidapi.com`) when `provider` is `rapidapi` |
 | `base_url` | No | `https://api.tinplate.dev` | Override target base URL |
 | `preset` | No | `""` | Optional preset (`llm-ingest-safe`, `llm-output-safe`, `agent-pre-exec`) |
