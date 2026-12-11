@@ -13,7 +13,7 @@ from tinplate import TinplateClient, TinplateError, __version__
 
 class TestTinplateClient(unittest.TestCase):
     def test_version_matches_release(self) -> None:
-        self.assertEqual(__version__, "2.0.0")
+        self.assertEqual(__version__, "2.0.1")
     def test_headers_rapidapi(self) -> None:
         client = TinplateClient(
             base_url="https://example.p.rapidapi.com/",
@@ -25,7 +25,7 @@ class TestTinplateClient(unittest.TestCase):
         self.assertEqual(client.headers["X-RapidAPI-Key"], "rk_123")
         self.assertEqual(client.headers["X-RapidAPI-Host"], "example.p.rapidapi.com")
         self.assertEqual(client.headers["X-Tinplate-Receipt-Request"], "true")
-        self.assertEqual(client.headers["User-Agent"], "tinplate-python/2.0.0")
+        self.assertEqual(client.headers["User-Agent"], "tinplate-python/2.0.1")
 
     def test_headers_bearer_and_error(self) -> None:
         client = TinplateClient(api_key="tok_abc")
@@ -293,7 +293,7 @@ class TestTinplateClient(unittest.TestCase):
                 secure.call(bad_ep, {})
             self.assertEqual(ctx.exception.code, "invalid_endpoint")
 
-        # 2xx with ok=False raises TinplateError
+        # 2xx with ok=False or missing ok raises TinplateError
         ok_false = MagicMock()
         ok_false.status = 200
         ok_false.headers = {}
@@ -303,6 +303,16 @@ class TestTinplateClient(unittest.TestCase):
             with self.assertRaises(TinplateError) as ctx:
                 secure.heal_json(raw="{}")
             self.assertEqual(ctx.exception.code, "bad")
+
+        ok_missing = MagicMock()
+        ok_missing.status = 200
+        ok_missing.headers = {}
+        ok_missing.read.return_value = json.dumps({"data": {"valid": True}}).encode("utf-8")
+        ok_missing.__enter__.return_value = ok_missing
+        with patch("urllib.request.urlopen", return_value=ok_missing):
+            with self.assertRaises(TinplateError) as ctx:
+                secure.heal_json(raw="{}")
+            self.assertEqual(ctx.exception.code, "api_error")
 
         # Non-dict JSON error payload does not raise AttributeError
         non_dict_err = urllib.error.HTTPError(
@@ -333,6 +343,17 @@ class TestTinplateClient(unittest.TestCase):
             with self.assertRaises(TinplateError) as ctx:
                 secure.get_jwks()
             self.assertEqual(ctx.exception.code, "invalid_jwks")
+
+        # get_jwks still rejects explicit ok=False payloads
+        err_jwks = MagicMock()
+        err_jwks.status = 200
+        err_jwks.headers = {}
+        err_jwks.read.return_value = json.dumps({"ok": False, "error": {"code": "jwks_unavailable", "message": "down"}}).encode("utf-8")
+        err_jwks.__enter__.return_value = err_jwks
+        with patch("urllib.request.urlopen", return_value=err_jwks):
+            with self.assertRaises(TinplateError) as ctx:
+                secure.get_jwks()
+            self.assertEqual(ctx.exception.code, "jwks_unavailable")
 
     def test_v116_per_call_receipts_and_sanitize_turn(self) -> None:
         client = TinplateClient(api_key="tok_secret")

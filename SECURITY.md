@@ -1,14 +1,14 @@
 # Security Policy
 
-Tinplate builds offline deterministic AI agent security and guardrail micro-APIs. We welcome coordinated vulnerability reports from security researchers and users.
+Tinplate builds deterministic AI agent security and guardrail micro-APIs (no outbound LLM calls by default). We welcome coordinated vulnerability reports from security researchers and users.
 
 ## Supported Versions
 
 | Component | Version | Security Fixes |
 | --- | --- | --- |
-| Edge Gateway, Web Portal & SSRF Fetcher Workers | `2.0.0` | Active |
-| TypeScript SDK (`@tinplate/sdk`) | `2.0.0` | Active |
-| Python SDK (`tinplate`) | `2.0.0` | Active |
+| Edge Gateway, Web Portal & SSRF Fetcher Workers | `2.0.1` | Active |
+| TypeScript SDK (`@tinspace/tinplate-sdk`) | `2.0.1` | Active |
+| Python SDK (`tinplate`) | `2.0.1` | Active |
 
 ## Reporting a Vulnerability
 

@@ -1,6 +1,6 @@
 # tinplate
 
-Zero-dependency Python SDK for the **Tinplate** 26-API Offline AI Agent Security & Guardrails Edge Gateway (`https://api.tinplate.dev`).
+Zero-dependency Python SDK for the **Tinplate** 26-API Deterministic AI Agent Security & Guardrails Edge Gateway (`https://api.tinplate.dev`).
 
 Uses only the Python standard library (`urllib.request`, `json`) — works in Python 3.9+, FastAPI, LangChain, AWS Lambda, and scripts.
 
@@ -50,15 +50,6 @@ if healed.get("receipt") and healed["receipt"].get("token"):
     print(verified["data"]["valid"], len(jwks.get("keys", [])))
 ```
 
-### Via Zyla API Hub
-
-```python
-zyla_client = TinplateClient(
-    base_url="https://zylalabs.com/api/<api-id>/<endpoint-id>/<endpoint-slug>",
-    zyla_api_key=os.environ["ZYLA_API_KEY"],
-)
-```
-
 ### Multi-Step Pipeline (`$steps` piping) & Presets
 
 ```python
@@ -87,8 +78,8 @@ preset = client.preset("llm-ingest-safe", {
 - Security & PGP Disclosure: security@tinplate.dev (https://tinplate.dev/security)
 - Public GitHub Repository & Issues: https://github.com/tinspace/tinplate-action
 - PyPI Package: https://pypi.org/project/tinplate/
-- TypeScript / JS SDK (npm): https://www.npmjs.com/package/@tinplate/sdk
-- Hosted MCP Server: https://api.tinplate.dev/mcp (7 free tools keyless at 8 KB / 20 req/min, plus 17 x402 USDC pay-per-call tools; all 30 tools with a Polar subscription)
+- TypeScript / JS SDK (npm): https://www.npmjs.com/package/@tinspace/tinplate-sdk
+- Hosted MCP Server: https://api.tinplate.dev/mcp (18 keyless MCP tools (7 free + 17 x402 USDC, 6 dual-mode; 30 total with API key); free tier 8 KB / 20 req/min)
 - Full API Catalog (26 APIs / 30 endpoints): https://tinplate.dev/#apis
 - Public Receipt Key Discovery (JWKS): https://api.tinplate.dev/.well-known/jwks.json
 - Interactive Live Sandbox: https://tinplate.dev/tools

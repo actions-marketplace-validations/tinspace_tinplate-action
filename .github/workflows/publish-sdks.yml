@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   publish-npm:
-    name: Publish @tinplate/sdk to npm (OIDC Provenance)
+    name: Publish @tinspace/tinplate-sdk to npm (OIDC Provenance)
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 10
@@ -25,12 +25,15 @@ jobs:
         run: |
           git fetch origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
-      - name: Upgrade npm for OIDC Trusted Publishing
-        run: npm install -g "npm@^11.5.1"
+      - name: Verify npm supports OIDC Trusted Publishing
+        run: |
+          NPM_VER=$(npm --version)
+          echo "Node $(node --version) | npm $NPM_VER"
+          node -e 'const [maj, min, pat] = process.argv[1].split(".").map(Number); if (maj < 11 || (maj === 11 && (min < 5 || (min === 5 && pat < 1)))) { console.error("npm >= 11.5.1 required for OIDC trusted publishing, got " + process.argv[1]); process.exit(1); }' "$NPM_VER"
       - name: Verify sdk-v* tag matches SDK versions
         if: startsWith(github.ref, 'refs/tags/sdk-v')
         run: |
@@ -38,15 +41,115 @@ jobs:
           TAG_VERSION="${GITHUB_REF#refs/tags/sdk-v}"
           NPM_VERSION=$(node -p 'JSON.parse(require("fs").readFileSync("packages/sdk/package.json","utf8")).version')
           PY_VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("packages/python-sdk/pyproject.toml","rb"))["project"]["version"])')
-          echo "Tag: $TAG_VERSION | npm: $NPM_VERSION | pypi: $PY_VERSION"
-          if [ "$TAG_VERSION" != "$NPM_VERSION" ] || [ "$TAG_VERSION" != "$PY_VERSION" ]; then
-            echo "::error::Tag version ($TAG_VERSION) must match packages/sdk/package.json ($NPM_VERSION) and packages/python-sdk/pyproject.toml ($PY_VERSION)"
+          PY_INIT=$(python3 -c 'import re; print(re.search(r"__version__\s*=\s*\"([^\"]+)\"", open("packages/python-sdk/src/tinplate/__init__.py").read()).group(1))')
+          PY_CLIENT=$(python3 -c 'import re; print(re.search(r"_SDK_VERSION\s*=\s*\"([^\"]+)\"", open("packages/python-sdk/src/tinplate/client.py").read()).group(1))')
+          echo "Tag: $TAG_VERSION | npm: $NPM_VERSION | pypi: $PY_VERSION | __init__: $PY_INIT | client: $PY_CLIENT"
+          if [ "$TAG_VERSION" != "$NPM_VERSION" ] || [ "$TAG_VERSION" != "$PY_VERSION" ] || [ "$TAG_VERSION" != "$PY_INIT" ] || [ "$TAG_VERSION" != "$PY_CLIENT" ]; then
+            echo "::error::Tag version ($TAG_VERSION) must match packages/sdk/package.json ($NPM_VERSION), packages/python-sdk/pyproject.toml ($PY_VERSION), __init__.py ($PY_INIT), and client.py ($PY_CLIENT)"
             exit 1
           fi
-      - name: Build & smoke-test @tinplate/sdk
+      - name: Install & verify TypeScript toolchain
         run: |
-          npx -p typescript@7.0.2 tsc -p packages/sdk/tsconfig.json
-          node -e 'import("./packages/sdk/dist/index.js").then((m) => { if (typeof m.TinplateClient !== "function") throw new Error("Missing TinplateClient"); console.log("OK: @tinplate/sdk ESM bundle loaded"); })'
+          set -euo pipefail
+          mkdir -p /tmp/sdk-toolchain
+          printf '{"name":"sdk-toolchain","private":true}\n' > /tmp/sdk-toolchain/package.json
+          npm install --prefix /tmp/sdk-toolchain --ignore-scripts --no-audit --no-fund "typescript@7.0.2"
+          node - <<'EOF'
+          const fs = require("node:fs");
+          const assert = require("node:assert/strict");
+          const lock = JSON.parse(fs.readFileSync("/tmp/sdk-toolchain/package-lock.json", "utf8"));
+          const tsEntry = lock.packages?.["node_modules/typescript"];
+          assert.equal(tsEntry?.version, "7.0.2", "Unexpected typescript version");
+          assert.equal(
+            tsEntry?.integrity,
+            "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==",
+            "Unexpected typescript integrity hash",
+          );
+          EOF
+          for attempt in 1 2 3; do
+            set +e
+            out=$(npm audit signatures --prefix /tmp/sdk-toolchain 2>&1)
+            rc=$?
+            set -e
+            echo "$out"
+            if [ "$rc" -eq 0 ]; then
+              break
+            fi
+            if echo "$out" | grep -qE "npm error code FETCH_ERROR|invalid json response body|ECONNRESET|ETIMEDOUT|EAI_AGAIN"; then
+              if [ "$attempt" -lt 3 ]; then
+                echo "Transient npm registry fetch error (attempt $attempt/3); retrying in $((attempt * 5))s..."
+                sleep $((attempt * 5))
+                continue
+              fi
+            fi
+            exit "$rc"
+          done
+      - name: Build & smoke-test @tinspace/tinplate-sdk
+        run: |
+          /tmp/sdk-toolchain/node_modules/.bin/tsc -p packages/sdk/tsconfig.json
+          node --input-type=module - <<'EOF'
+          import assert from "node:assert/strict";
+          import {
+            TinplateClient,
+            TinplateError,
+            withTinplate,
+            guardStream,
+          } from "./packages/sdk/dist/index.js";
+
+          assert.equal(typeof TinplateClient, "function");
+          assert.equal(typeof TinplateError, "function");
+          assert.equal(typeof withTinplate, "function");
+          assert.equal(typeof guardStream, "function");
+
+          // Valid instantiation (HTTPS default & localhost HTTP)
+          const client = new TinplateClient();
+          assert.ok(client instanceof TinplateClient);
+          const localClient = new TinplateClient({
+            baseUrl: "http://127.0.0.1:8787",
+            apiKey: "tp_test",
+          });
+          assert.ok(localClient instanceof TinplateClient);
+
+          // Reject non-HTTPS baseUrl when credentials are provided without allowInsecure
+          assert.throws(
+            () => new TinplateClient({ baseUrl: "http://example.com", apiKey: "tp_test" }),
+            (err) => err instanceof TinplateError && err.code === "insecure_base_url",
+          );
+          assert.throws(
+            () => new TinplateClient({ baseUrl: "not-a-url" }),
+            (err) => err instanceof TinplateError && err.code === "invalid_base_url",
+          );
+          assert.throws(
+            () => new TinplateClient({ baseUrl: "https://user:pass@api.tinplate.dev" }),
+            (err) => err instanceof TinplateError && err.code === "insecure_base_url",
+          );
+
+          // Fail-closed offline receipt verification checks
+          const malformed = await client.verifyReceiptOffline("not-a-jwt");
+          assert.equal(malformed.valid, false);
+          assert.equal(malformed.reason, "malformed_token");
+
+          const badEnc = await client.verifyReceiptOffline("bad.encoding.sig");
+          assert.equal(badEnc.valid, false);
+          assert.equal(badEnc.reason, "invalid_encoding");
+
+          const b64u = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
+          const unsupportedAlg = `${b64u({ alg: "none", typ: "AAR", kid: "k1" })}.${b64u({ sub: "1" })}.sig`;
+          const unsupportedRes = await client.verifyReceiptOffline(unsupportedAlg);
+          assert.equal(unsupportedRes.valid, false);
+          assert.equal(unsupportedRes.reason, "unsupported_header");
+
+          const missingSecret = `${b64u({ alg: "HS256", typ: "AAR", kid: "k1" })}.${b64u({ sub: "1" })}.sig`;
+          const missingSecretRes = await client.verifyReceiptOffline(missingSecret);
+          assert.equal(missingSecretRes.valid, false);
+          assert.equal(missingSecretRes.reason, "missing_secret");
+
+          const invalidSigRes = await client.verifyReceiptOffline(missingSecret, { secret: "test-secret" });
+          assert.equal(invalidSigRes.valid, false);
+          assert.equal(invalidSigRes.reason, "invalid_signature");
+
+          console.log("OK: @tinspace/tinplate-sdk standalone behavior checks passed");
+          EOF
       - name: Generate CycloneDX SBOM
         run: |
           npm install --package-lock-only --ignore-scripts --prefix packages/sdk
@@ -57,9 +160,19 @@ jobs:
           name: sdk-sbom-cyclonedx
           path: sbom.cdx.json
           retention-days: 90
-      - name: Publish to npm with Sigstore Provenance (OIDC)
+      - name: Publish to npm with Sigstore Provenance (OIDC or bootstrap NPM_TOKEN)
         working-directory: packages/sdk
-        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            unset NODE_AUTH_TOKEN
+            echo "NPM_TOKEN unset; publishing via GitHub Actions OIDC Trusted Publishing."
+          else
+            echo "NPM_TOKEN set; publishing via short-lived granular bootstrap token."
+          fi
+          npm publish --provenance --access public
 
   publish-pypi:
     name: Publish tinplate to PyPI (OIDC)
@@ -85,10 +198,10 @@ jobs:
         run: |
           set -euo pipefail
           TAG_VERSION="${GITHUB_REF#refs/tags/sdk-v}"
-          read -r NPM_VERSION PY_VERSION < <(python -c 'import json, tomllib; print(json.load(open("packages/sdk/package.json", encoding="utf-8"))["version"], tomllib.load(open("packages/python-sdk/pyproject.toml", "rb"))["project"]["version"])')
-          echo "Tag: $TAG_VERSION | npm: $NPM_VERSION | pypi: $PY_VERSION"
-          if [ "$TAG_VERSION" != "$NPM_VERSION" ] || [ "$TAG_VERSION" != "$PY_VERSION" ]; then
-            echo "::error::Tag version ($TAG_VERSION) must match packages/sdk/package.json ($NPM_VERSION) and packages/python-sdk/pyproject.toml ($PY_VERSION)"
+          read -r NPM_VERSION PY_VERSION PY_INIT PY_CLIENT < <(python -c 'import json, re, tomllib; print(json.load(open("packages/sdk/package.json", encoding="utf-8"))["version"], tomllib.load(open("packages/python-sdk/pyproject.toml", "rb"))["project"]["version"], re.search(r"__version__\s*=\s*\"([^\"]+)\"", open("packages/python-sdk/src/tinplate/__init__.py", encoding="utf-8").read()).group(1), re.search(r"_SDK_VERSION\s*=\s*\"([^\"]+)\"", open("packages/python-sdk/src/tinplate/client.py", encoding="utf-8").read()).group(1))')
+          echo "Tag: $TAG_VERSION | npm: $NPM_VERSION | pypi: $PY_VERSION | __init__: $PY_INIT | client: $PY_CLIENT"
+          if [ "$TAG_VERSION" != "$NPM_VERSION" ] || [ "$TAG_VERSION" != "$PY_VERSION" ] || [ "$TAG_VERSION" != "$PY_INIT" ] || [ "$TAG_VERSION" != "$PY_CLIENT" ]; then
+            echo "::error::Tag version ($TAG_VERSION) must match packages/sdk/package.json ($NPM_VERSION), packages/python-sdk/pyproject.toml ($PY_VERSION), __init__.py ($PY_INIT), and client.py ($PY_CLIENT)"
             exit 1
           fi
       - name: Run Python SDK unit tests

@@ -10,7 +10,7 @@ const mockEnv: GatewayBindings = {
   RECEIPT_SIGNING_SECRET: "sdk-test-receipt-secret-2026",
 };
 
-describe("@tinplate/sdk TinplateClient", () => {
+describe("@tinspace/tinplate-sdk TinplateClient", () => {
   const app = createGatewayApp();
   const customFetch: typeof globalThis.fetch = async (input, init) =>
     app.request(input.toString(), init, mockEnv);
@@ -762,5 +762,124 @@ describe("@tinplate/sdk TinplateClient", () => {
       expect(res.verdict).toBe(verdict);
       expect(res.output).toBeNull();
     }
+  });
+
+  it("TP-LOW-05: verifyReceiptOffline enforces canonical base64url and iterates all matching kid JWKs", async () => {
+    const pair1 = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
+      "sign",
+      "verify",
+    ])) as CryptoKeyPair;
+    const pair2 = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
+      "sign",
+      "verify",
+    ])) as CryptoKeyPair;
+    const pub1 = (await crypto.subtle.exportKey("jwk", pair1.publicKey)) as unknown as Record<string, unknown>;
+    const pub2 = (await crypto.subtle.exportKey("jwk", pair2.publicKey)) as unknown as Record<string, unknown>;
+
+    const b64u = (bytes: Uint8Array) =>
+      Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const enc = new TextEncoder();
+    const h64 = b64u(enc.encode(JSON.stringify({ alg: "EdDSA", typ: "AAR", kid: "shared-kid" })));
+    const p64 = b64u(
+      enc.encode(JSON.stringify({ sub: "test", exp: Math.floor(Date.now() / 1000) + 3600 })),
+    );
+    const sigBytes = new Uint8Array(
+      await crypto.subtle.sign({ name: "Ed25519" }, pair2.privateKey, enc.encode(`${h64}.${p64}`)),
+    );
+    const s64 = b64u(sigBytes);
+    const token = `${h64}.${p64}.${s64}`;
+
+    const client = new TinplateClient({ apiKey: "tok" });
+    // Rejects non-canonical base64url chars (=, +)
+    const padded = await client.verifyReceiptOffline(`${h64}=.${p64}.${s64}`, {
+      jwks: { keys: [{ kty: "OKP", crv: "Ed25519", x: String(pub2.x), alg: "EdDSA", use: "sig", kid: "shared-kid" }] },
+    });
+    expect(padded.valid).toBe(false);
+    expect(padded.reason).toBe("invalid_encoding");
+
+    // Iterates past first matching kid (pub1) and verifies against second matching kid (pub2)
+    const multiKid = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub1.x), alg: "EdDSA", use: "sig", kid: "shared-kid" },
+          { kty: "OKP", crv: "Ed25519", x: String(pub2.x), alg: "EdDSA", use: "sig", kid: "shared-kid" },
+        ],
+      },
+    });
+    expect(multiKid.valid).toBe(true);
+    expect(multiKid.kid).toBe("shared-kid");
+  });
+
+  it("verifyReceiptOffline enforces JWK use and key_ops checks", async () => {
+    const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
+      "sign",
+      "verify",
+    ])) as CryptoKeyPair;
+    const pub = (await crypto.subtle.exportKey("jwk", pair.publicKey)) as unknown as Record<string, unknown>;
+
+    const b64u = (bytes: Uint8Array) =>
+      Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const enc = new TextEncoder();
+    const h64 = b64u(enc.encode(JSON.stringify({ alg: "EdDSA", typ: "AAR", kid: "k-ops" })));
+    const p64 = b64u(
+      enc.encode(JSON.stringify({ sub: "test", exp: Math.floor(Date.now() / 1000) + 3600 })),
+    );
+    const sigBytes = new Uint8Array(
+      await crypto.subtle.sign({ name: "Ed25519" }, pair.privateKey, enc.encode(`${h64}.${p64}`)),
+    );
+    const token = `${h64}.${p64}.${b64u(sigBytes)}`;
+    const client = new TinplateClient({ apiKey: "tok" });
+
+    // Rejects JWK with use !== "sig"
+    const encUseRes = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub.x), alg: "EdDSA", use: "enc" as "sig", kid: "k-ops" },
+        ],
+      },
+    });
+    expect(encUseRes.valid).toBe(false);
+    expect(encUseRes.reason).toBe("invalid_jwk");
+
+    // Rejects JWK with key_ops missing "verify" (both empty and non-verify ops)
+    const emptyOpsRes = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub.x), alg: "EdDSA", use: "sig", key_ops: [], kid: "k-ops" },
+        ],
+      },
+    });
+    expect(emptyOpsRes.valid).toBe(false);
+    expect(emptyOpsRes.reason).toBe("invalid_jwk");
+
+    const signOpsRes = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub.x), alg: "EdDSA", use: "sig", key_ops: ["sign"], kid: "k-ops" },
+        ],
+      },
+    });
+    expect(signOpsRes.valid).toBe(false);
+    expect(signOpsRes.reason).toBe("invalid_jwk");
+
+    // Accepts JWK when use is omitted (undefined) and key_ops is omitted
+    const omittedUseRes = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub.x), alg: "EdDSA", kid: "k-ops" } as never,
+        ],
+      },
+    });
+    expect(omittedUseRes.valid).toBe(true);
+
+    // Accepts JWK when use === "sig" and key_ops includes "verify"
+    const validOpsRes = await client.verifyReceiptOffline(token, {
+      jwks: {
+        keys: [
+          { kty: "OKP", crv: "Ed25519", x: String(pub.x), alg: "EdDSA", use: "sig", key_ops: ["verify"], kid: "k-ops" },
+        ],
+      },
+    });
+    expect(validOpsRes.valid).toBe(true);
   });
 });

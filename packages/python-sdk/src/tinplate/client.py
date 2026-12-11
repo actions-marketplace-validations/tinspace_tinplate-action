@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-_SDK_VERSION = "2.0.0"
+_SDK_VERSION = "2.0.1"
 
 _STDLIB_URLOPEN = urllib.request.urlopen
 _SCHEME_PREFIX_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
@@ -211,10 +211,7 @@ def _validate_input_guardrail_pipeline(
 
 
 class TinplateClient:
-    """Zero-dependency client for Tinplate /v1/* endpoints, /v1/pipeline, and /v1/presets.
-
-    Pass `zyla_api_key` together with `base_url` pointing at your subscribed Zyla endpoint host URL.
-    """
+    """Zero-dependency client for Tinplate /v1/* endpoints, /v1/pipeline, and /v1/presets."""
 
     def __init__(
         self,
@@ -224,7 +221,6 @@ class TinplateClient:
         api_key: Optional[str] = None,
         rapidapi_key: Optional[str] = None,
         rapidapi_host: Optional[str] = None,
-        zyla_api_key: Optional[str] = None,
         request_receipts: bool = False,
         signing_secret: Optional[str] = None,
         timeout: float = 8.0,
@@ -252,7 +248,7 @@ class TinplateClient:
         self._base_scheme = parsed.scheme
         self._base_netloc = parsed.netloc
 
-        has_auth = bool(api_key or zyla_api_key or rapidapi_key or signing_secret)
+        has_auth = bool(api_key or rapidapi_key or signing_secret)
         if has_auth and not self._is_secure_or_local_base and not allow_insecure:
             raise TinplateError(
                 0,
@@ -270,8 +266,6 @@ class TinplateClient:
 
         if api_key:
             self.headers["Authorization"] = f"Bearer {api_key}"
-        elif zyla_api_key:
-            self.headers["Authorization"] = f"Bearer {zyla_api_key}"
 
         if rapidapi_key:
             self.headers["X-RapidAPI-Key"] = rapidapi_key
@@ -395,7 +389,9 @@ class TinplateClient:
                             request_id=header_req_id,
                         )
 
-                    if not parsed.get("ok", True):
+                    is_jwks = endpoint == "/.well-known/jwks.json"
+                    ok_val = parsed.get("ok")
+                    if (ok_val is False) if is_jwks else (ok_val is not True):
                         raw_err_obj = parsed.get("error")
                         err_obj = raw_err_obj if isinstance(raw_err_obj, dict) else {}
                         raw_meta = parsed.get("meta")
